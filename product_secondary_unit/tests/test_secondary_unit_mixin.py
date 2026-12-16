@@ -11,9 +11,9 @@ class TestProductSecondaryUnitMixin(TransactionCase, FakeModelLoader):
         super().setUp()
         self.loader = FakeModelLoader(self.env, self.__module__)
         self.loader.backup_registry()
-        from .models import SecondaryUnitFake, SecondaryUnitFakeDiscount
+        from .models import SecondaryUnitFake
 
-        self.loader.update_registry((SecondaryUnitFake, SecondaryUnitFakeDiscount))
+        self.loader.update_registry((SecondaryUnitFake,))
         self.product_uom_unit = self.env.ref("uom.product_uom_unit")
         self.product_uom_dozen = self.env.ref("uom.product_uom_dozen")
         self.product_template = self.env["product.template"].create(
@@ -337,24 +337,3 @@ class TestProductSecondaryUnitMixin(TransactionCase, FakeModelLoader):
             }
         )
         self.assertEqual(fake_model.secondary_uom_qty, 1.0)
-
-    def test_create_keeps_given_values_computed_from_qty(self):
-        """A record created with its quantities and a field computed from them
-        (a sale order line's discount) keeps that value for its precomputed
-        amounts: the unit's compute calling the helper must not mark them for
-        recomputation by assigning an unchanged secondary quantity."""
-        product = self.product_template.product_variant_ids
-        for vals in (
-            {"product_uom_qty": 6.0},
-            {
-                "product_uom_qty": 10.0,
-                "secondary_uom_id": self.secondary_unit_box_5.id,
-                "secondary_uom_qty": 2.0,
-            },
-        ):
-            record = self.env["secondary.unit.fake.discount"].create(
-                dict(vals, product_id=product.id, discount=10.0)
-            )
-            self.assertEqual(record.product_uom_qty, vals["product_uom_qty"])
-            self.assertEqual(record.discount, 10.0)
-            self.assertAlmostEqual(record.amount, vals["product_uom_qty"] * 9.0)

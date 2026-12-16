@@ -168,28 +168,15 @@ class ProductSecondaryUnitMixin(models.AbstractModel):
         target model.
         """
         if not self.secondary_uom_id:
-            secondary_qty = 0.0
+            self.secondary_uom_qty = 0.0
+            return
         elif self.secondary_uom_id.dependency_type in (
             "independent",
             "secondary_priority",
         ):
             return
-        else:
-            qty_line = self._get_quantity_from_line()
-            secondary_qty = self._convert_qty_to_secondary_uom(qty_line)
-        # Only assign a different value. Called from a precomputed compute (the
-        # unit of a sale order line), even an unchanged assignment marks the
-        # fields depending on the quantities for recomputation, and those
-        # given in the create values are recomputed anyway: a sale order line
-        # created with a pricelist and a discount got its amounts computed
-        # without the discount.
-        digits = self._fields["secondary_uom_qty"].get_digits(self.env)
-        if float_compare(
-            secondary_qty,
-            self.secondary_uom_qty,
-            precision_digits=digits[1] if digits else 6,
-        ):
-            self.secondary_uom_qty = secondary_qty
+        qty_line = self._get_quantity_from_line()
+        self.secondary_uom_qty = self._convert_qty_to_secondary_uom(qty_line)
 
     @api.onchange("secondary_uom_id")
     def _onchange_secondary_uom_id_for_qty(self):
